@@ -26,6 +26,7 @@ import {
   completedSessions,
   missingRequirements,
   needsAttention,
+  practiceQueue,
   readyToLearn,
   skillsAtReadinessDepth,
   type QueueItem,
@@ -44,12 +45,13 @@ const freshnessName = (item: QueueItem) =>
     : item.daysOverdue === undefined ? item.freshness.replace('-', ' ')
       : item.daysOverdue === 0 ? 'Due' : 'Overdue';
 const displayDate = (date: string) => date === today() ? 'Today' : new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-const practiceRoleName = (skill: Skill) => skill.practiceRole === 'parkour' ? 'Parkour practice' : 'Supporting practice';
+const practiceRoleName = (skill: Skill) => skill.practiceRole === 'parkour' ? 'Core practice' : 'Supporting practice';
 const skillOptionName = (skill: Skill) => `${skill.name} · ${practiceRoleName(skill)}`;
 
 export const App = ({ pack }: { pack: SkillPack }) => {
   const [profile, setProfile] = useState<SkillProfile>(loadProfile);
   const [selected, setSelected] = useState<SkillId | undefined>();
+  const [detailPath, setDetailPath] = useState<SkillId[]>([]);
   const [editingSession, setEditingSession] = useState<CompletedSession | undefined>();
   useEffect(() => saveProfile(profile), [profile]);
 
@@ -144,7 +146,7 @@ export const App = ({ pack }: { pack: SkillPack }) => {
     <SessionPanel pack={pack} session={session} onSelect={setSelected} onIntensity={setSessionIntensity} onRemove={removeFromSession} onAddCombo={addCombo} onFinish={finishSession} />
 
     <section class="active-section" aria-labelledby="in-progress">
-      <div class="section-heading"><div><p class="eyebrow">YOUR PARKOUR CURRICULUM</p><h2 id="in-progress">In progress</h2></div><p>A first attempt begins Exploring. Move it to Practicing when the movement is familiar enough to work on deliberately.</p></div>
+      <div class="section-heading"><div><p class="eyebrow">YOUR MOVEMENT CURRICULUM</p><h2 id="in-progress">In progress</h2></div><p>A first attempt begins Exploring. Move it to Practicing when the movement is familiar enough to work on deliberately.</p></div>
       {active.length ? <div class="active-categories">{pack.categories.map(category => {
         const skills = active.filter(skill => skill.category === category.id);
         return skills.length ? <section key={category.id} class="active-category"><h3>{category.name}</h3>{skills.map(skill => <ProgressSkill key={skill.id} item={attentionBySkill.get(skill.id)!} state={progressOf(profile, skill.id)} inSession={inSession(skill.id)} onAdd={() => addToSession(skill.id)} onSelect={() => setSelected(skill.id)} />)}</section> : null;
@@ -152,7 +154,7 @@ export const App = ({ pack }: { pack: SkillPack }) => {
     </section>
 
     <section class="queue-section" aria-labelledby="needs-attention">
-      <div class="section-heading"><div><p class="eyebrow">PARKOUR TODAY</p><h2 id="needs-attention">Needs attention</h2></div><p>Parkour movements in progress stay actionable here, alongside overdue practice, maintenance, and useful new starts.</p></div>
+      <div class="section-heading"><div><p class="eyebrow">CORE PRACTICE TODAY</p><h2 id="needs-attention">Needs attention</h2></div><p>Core movements stay actionable here, alongside overdue practice, maintenance, and useful new starts.</p></div>
       <div class="queue-list">{attention.slice(0, 6).map((item, index) => <SkillRow key={item.skill.id} item={item} index={index + 1} inSession={inSession(item.skill.id)} onAdd={() => addToSession(item.skill.id)} onSelect={() => setSelected(item.skill.id)} />)}</div>
     </section>
 
@@ -161,7 +163,7 @@ export const App = ({ pack }: { pack: SkillPack }) => {
       <div class="stretch-list">{stretch.map(skill => <StretchSkill key={skill.id} skill={skill} missing={missingRequirements(pack, profile, skill.id)} inSession={inSession(skill.id)} onAdd={() => addToSession(skill.id, 'stretch')} onSelect={() => setSelected(skill.id)} />)}</div>
     </section>}
 
-    <SkillCatalogue pack={pack} profile={profile} onSelect={setSelected} />
+    <MovementMap pack={pack} profile={profile} inSession={inSession} onDetails={setSelected} onAdd={addToSession} />
 
     <section class="split-sections">
       <section class="surface" aria-labelledby="terrain"><p class="eyebrow">YOUR MAP</p><h2 id="terrain">Terrain traversed</h2><ul class="coverage-list">{pack.categories.map(category => {
@@ -179,7 +181,7 @@ export const App = ({ pack }: { pack: SkillPack }) => {
       <section class="surface" aria-labelledby="horizon"><p class="eyebrow">TECH TREE</p><h2 id="horizon">Horizon · two layers ahead</h2><div class="locked-list">{horizon.map(skill => <button key={skill.id} class="locked-skill" onClick={() => setSelected(skill.id)}><span aria-hidden="true">⌁</span><span><strong>{skill.name}</strong><small>Suggested first: {missingRequirements(pack, profile, skill.id).map(item => item.name).join(', ')}</small></span></button>)}</div></section>
     </section>
 
-    {selectedSkill && <SkillDetail pack={pack} skill={selectedSkill} profile={profile} inSession={inSession(selectedSkill.id)} onClose={() => setSelected(undefined)} onSelect={setSelected} onAdd={addToSession} onSetState={setState} />}
+    {selectedSkill && <SkillDetail pack={pack} skill={selectedSkill} profile={profile} inSession={inSession} onClose={() => { setSelected(undefined); setDetailPath([]); }} onSelect={id => { setDetailPath(current => [...current, selectedSkill.id]); setSelected(id); }} onBack={detailPath.length ? () => { setSelected(detailPath[detailPath.length - 1]); setDetailPath(current => current.slice(0, -1)); } : undefined} onAdd={addToSession} onSetState={setState} />}
     {editingSession && <SessionEditor pack={pack} session={editingSession} onClose={() => setEditingSession(undefined)} onSave={saveHistory} />}
     <footer>Practice stays in this browser and works offline after the first online visit.</footer>
   </main>;
@@ -191,7 +193,36 @@ const SkillRow = ({ item, index, inSession, onAdd, onSelect }: { item: QueueItem
 
 const StretchSkill = ({ skill, missing, inSession, onAdd, onSelect }: { skill: Skill; missing: readonly Skill[]; inSession: boolean; onAdd: () => void; onSelect: () => void }) => <article class="stretch-skill"><button class="stretch-summary" onClick={onSelect}><strong>{skill.name}</strong><small>Suggested first: {missing.map(item => item.name).join(', ')}</small></button><button class={inSession ? 'in-session' : 'stretch-add'} onClick={onAdd} disabled={inSession}>{inSession ? 'In session' : 'Add as stretch'}</button></article>;
 
-const SkillCatalogue = ({ pack, profile, onSelect }: { pack: SkillPack; profile: SkillProfile; onSelect: (skill: SkillId) => void }) => <section class="catalogue-section" aria-labelledby="catalogue"><div class="section-heading"><div><p class="eyebrow">EXPLORE</p><h2 id="catalogue">Practice map</h2></div><p>Browse every movement you practice. Details show its facets, capabilities, relationships, and how it fits into your own path.</p></div><div class="catalogue-grid">{pack.categories.map(category => { const skills = pack.skills.filter(skill => skill.category === category.id); return <section class="catalogue-category" key={category.id}><h3>{category.name}</h3><p>{category.description}</p><ul>{skills.map(skill => <li key={skill.id}><button onClick={() => onSelect(skill.id)}><strong>{skill.name}</strong><small>{practiceRoleName(skill)} · {catalogueStatus(pack, profile, skill)}</small></button></li>)}</ul></section>; })}</div></section>;
+const MovementMap = ({ pack, profile, inSession, onDetails, onAdd }: { pack: SkillPack; profile: SkillProfile; inSession: (id: SkillId) => boolean; onDetails: (id: SkillId) => void; onAdd: (id: SkillId, approach?: SessionApproach) => void }) => {
+  const [path, setPath] = useState<SkillId[]>([]);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const focus = pack.skills.find(skill => skill.id === path[path.length - 1]);
+  const focusAttention = focus && practiceQueue(pack, profile).find(item => item.skill.id === focus.id);
+  const navigate = (id: SkillId) => setPath(current => [...current, id]);
+  const matches = pack.skills.filter(skill => (!category || skill.category === category) && skill.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const groups: readonly { label: string; kind: RelationKind; direction: 'incoming' | 'outgoing' }[] = [
+    { label: 'Requires', kind: 'requires', direction: 'incoming' },
+    { label: 'Common route from', kind: 'progresses-to', direction: 'incoming' },
+    { label: 'Transfers from', kind: 'transfers-to', direction: 'incoming' },
+    { label: 'Enables', kind: 'requires', direction: 'outgoing' },
+    { label: 'Progresses to', kind: 'progresses-to', direction: 'outgoing' },
+    { label: 'Transfers to', kind: 'transfers-to', direction: 'outgoing' },
+  ];
+  return <section class="catalogue-section" aria-labelledby="catalogue">
+    <div class="section-heading"><div><p class="eyebrow">EXPLORE THE GRAPH</p><h2 id="catalogue">Practice map</h2></div><p>Choose a movement to explore its connections. Tap a neighbor to follow the graph.</p></div>
+    <div class="map-search"><label>Find a movement<input type="search" placeholder="Search movements" value={query} onInput={event => setQuery(event.currentTarget.value)} /></label><label>Category<select value={category} onChange={event => setCategory(event.currentTarget.value)}><option value="">All categories</option>{pack.categories.map(item => <option value={item.id}>{item.name}</option>)}</select></label></div>
+    {!focus ? <div class="map-results">{matches.map(skill => <button key={skill.id} onClick={() => navigate(skill.id)}><strong>{skill.name}</strong><small>{practiceRoleName(skill)} · {catalogueStatus(pack, profile, skill)}</small></button>)}{matches.length === 0 && <p>No movements found.</p>}</div> : <div class="movement-map">
+      <div class="map-navigation"><button onClick={() => setPath(current => current.slice(0, -1))}>← {path.length > 1 ? 'Back' : 'All movements'}</button><button onClick={() => setPath([])}>Browse all</button></div>
+      <article class="map-focus"><p class="eyebrow">{practiceRoleName(focus)} · {catalogueStatus(pack, profile, focus)}</p><h3>{focus.name}</h3><p>{focus.description}</p>{focusAttention && <p><span class={`freshness-chip ${freshnessTone(focusAttention)}`}>{freshnessName(focusAttention)}</span> {freshnessLabel(focusAttention)}</p>}<div class="map-actions"><button onClick={() => onDetails(focus.id)}>Details & tutorial</button><button class={inSession(focus.id) ? 'in-session' : isUnlocked(pack, profile, focus.id) ? 'practice' : 'stretch-add'} disabled={inSession(focus.id)} onClick={() => onAdd(focus.id, isUnlocked(pack, profile, focus.id) ? 'ready' : 'stretch')}>{inSession(focus.id) ? 'In session' : isUnlocked(pack, profile, focus.id) ? 'Add to session' : 'Add as stretch'}</button></div></article>
+      <div class="map-neighbors">{groups.map(group => {
+        const relations = group.direction === 'incoming' ? incoming(pack, focus.id, group.kind) : outgoing(pack, focus.id, group.kind);
+        const skills = relations.map(relation => pack.skills.find(skill => skill.id === (group.direction === 'incoming' ? relation.from : relation.to))).filter((skill): skill is Skill => skill !== undefined);
+        return skills.length ? <section class={`map-group ${group.kind}`} key={group.label}><h4>{group.direction === 'incoming' ? '↓' : '↑'} {group.label}</h4><div>{skills.map(skill => <button key={skill.id} onClick={() => navigate(skill.id)}><strong>{skill.name}</strong><small>{catalogueStatus(pack, profile, skill)} · {practiceRoleName(skill)}</small><span aria-hidden="true">→</span></button>)}</div></section> : null;
+      })}{!pack.relations.some(relation => relation.from === focus.id || relation.to === focus.id) && <p class="map-empty">No connections have been mapped for this movement yet.</p>}</div>
+    </div>}
+  </section>;
+};
 
 const catalogueStatus = (pack: SkillPack, profile: SkillProfile, skill: Skill) => {
   const progress = progressOf(profile, skill.id);
@@ -202,22 +233,22 @@ const catalogueStatus = (pack: SkillPack, profile: SkillProfile, skill: Skill) =
   return 'Explore requirements';
 };
 
-const SkillDetail = ({ pack, skill, profile, inSession, onClose, onSelect, onAdd, onSetState }: { pack: SkillPack; skill: Skill; profile: SkillProfile; inSession: boolean; onClose: () => void; onSelect: (skill: SkillId) => void; onAdd: (skill: SkillId, approach?: SessionApproach) => void; onSetState: (skill: SkillId, state: SkillState) => void }) => {
+const SkillDetail = ({ pack, skill, profile, inSession, onClose, onSelect, onBack, onAdd, onSetState }: { pack: SkillPack; skill: Skill; profile: SkillProfile; inSession: (id: SkillId) => boolean; onClose: () => void; onSelect: (skill: SkillId) => void; onBack?: () => void; onAdd: (skill: SkillId, approach?: SessionApproach) => void; onSetState: (skill: SkillId, state: SkillState) => void }) => {
   const sources = (kind: RelationKind) => incoming(pack, skill.id, kind).map(relation => pack.skills.find(candidate => candidate.id === relation.from)).filter((candidate): candidate is Skill => candidate !== undefined);
   const targets = (kind: RelationKind) => outgoing(pack, skill.id, kind).map(relation => pack.skills.find(candidate => candidate.id === relation.to)).filter((candidate): candidate is Skill => candidate !== undefined);
   const unlocked = isUnlocked(pack, profile, skill.id);
   const state = progressOf(profile, skill.id);
   const alternatives = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${skill.name} ${skill.origin} tutorial`)}`;
   return <div class="overlay" role="presentation" onClick={onClose}><aside class="detail" role="dialog" aria-modal="true" aria-label={`${skill.name} details`} onClick={event => event.stopPropagation()}>
-    <button class="close" onClick={onClose} aria-label="Close details">×</button><p class="eyebrow">{practiceRoleName(skill).toUpperCase()} · {pack.categories.find(category => category.id === skill.category)?.name.toUpperCase()} · {skill.origin.toUpperCase()}</p><h2>{skill.name}</h2><p class="description">{skill.description}</p>
+    <button class="close" onClick={onClose} aria-label="Close details">×</button>{onBack && <button class="detail-back" onClick={onBack}>← Back</button>}<p class="eyebrow">{practiceRoleName(skill).toUpperCase()} · {pack.categories.find(category => category.id === skill.category)?.name.toUpperCase()} · {skill.origin.toUpperCase()}</p><h2>{skill.name}</h2><p class="description">{skill.description}</p>
     <MovementContext skill={skill} />
     <div class="tutorials">{skill.tutorialUrl && <a class="tutorial" href={skill.tutorialUrl} target="_blank" rel="noreferrer">Open tutorial ↗</a>}<a class="tutorial alternatives" href={alternatives} target="_blank" rel="noreferrer">Search for alternatives ↗</a></div>{!unlocked && <p class="model-note">The model suggests building the listed requirements first. You can still add this as a Stretch; completed practice establishes your own frontier.</p>}
-    <Relationship title="Requires" skills={sources('requires')} profile={profile} onSelect={onSelect} /><Relationship title="Common route from" skills={sources('progresses-to')} profile={profile} onSelect={onSelect} /><Relationship title="Transfers from" skills={sources('transfers-to')} profile={profile} onSelect={onSelect} /><Relationship title="Enables" skills={targets('requires')} profile={profile} onSelect={onSelect} /><Relationship title="Progresses to" skills={targets('progresses-to')} profile={profile} onSelect={onSelect} /><Relationship title="Transfers to" skills={targets('transfers-to')} profile={profile} onSelect={onSelect} />
-    <div class="detail-actions"><button class={inSession ? 'in-session detail-session' : unlocked ? 'practice detail-session' : 'stretch-add detail-session'} onClick={() => onAdd(skill.id, unlocked ? 'ready' : 'stretch')} disabled={inSession}>{inSession ? 'In today’s session' : unlocked ? 'Add to today’s session' : 'Add as stretch'}</button><p class="eyebrow">YOUR STATE · {title(state)}</p><div class="button-group"><button class={state === 'exploring' ? 'selected' : ''} onClick={() => onSetState(skill.id, 'exploring')}>Exploring</button><button class={state === 'practicing' ? 'selected' : ''} onClick={() => onSetState(skill.id, 'practicing')}>Practicing</button><button class={state === 'acquired' ? 'selected' : ''} onClick={() => onSetState(skill.id, 'acquired')}>Acquired</button></div></div>
+    {([['Requires', sources('requires')], ['Common route from', sources('progresses-to')], ['May be helped by', sources('transfers-to')], ['Enables', targets('requires')], ['Progresses to', targets('progresses-to')], ['May help', targets('transfers-to')]] as const).map(([label, skills]) => <Relationship key={label} title={label} skills={skills} pack={pack} profile={profile} inSession={inSession} onSelect={onSelect} onAdd={onAdd} />)}
+    <div class="detail-actions"><button class={inSession(skill.id) ? 'in-session detail-session' : unlocked ? 'practice detail-session' : 'stretch-add detail-session'} onClick={() => onAdd(skill.id, unlocked ? 'ready' : 'stretch')} disabled={inSession(skill.id)}>{inSession(skill.id) ? 'In today’s session' : unlocked ? 'Add to today’s session' : 'Add as stretch'}</button><p class="eyebrow">YOUR STATE · {title(state)}</p><div class="button-group"><button class={state === 'exploring' ? 'selected' : ''} onClick={() => onSetState(skill.id, 'exploring')}>Exploring</button><button class={state === 'practicing' ? 'selected' : ''} onClick={() => onSetState(skill.id, 'practicing')}>Practicing</button><button class={state === 'acquired' ? 'selected' : ''} onClick={() => onSetState(skill.id, 'acquired')}>Acquired</button></div></div>
   </aside></div>;
 };
 
-const Relationship = ({ title, skills, profile, onSelect }: { title: string; skills: readonly Skill[]; profile: SkillProfile; onSelect: (skill: SkillId) => void }) => skills.length ? <section class="relationship"><h3>{title}</h3><ul>{skills.map(skill => <li key={skill.id}><span>{progressOf(profile, skill.id) === 'acquired' ? '✓' : '○'}</span><button onClick={() => onSelect(skill.id)}>{skill.name}</button></li>)}</ul></section> : null;
+const Relationship = ({ title, skills, pack, profile, inSession, onSelect, onAdd }: { title: string; skills: readonly Skill[]; pack: SkillPack; profile: SkillProfile; inSession: (id: SkillId) => boolean; onSelect: (skill: SkillId) => void; onAdd: (skill: SkillId, approach?: SessionApproach) => void }) => skills.length ? <section class="relationship"><h3>{title}</h3><ul>{skills.map(skill => { const unlocked = isUnlocked(pack, profile, skill.id); return <li key={skill.id}><span>{progressOf(profile, skill.id) === 'acquired' ? '✓' : '○'}</span><button onClick={() => onSelect(skill.id)}>{skill.name} ›</button><button class="relationship-add" disabled={inSession(skill.id)} onClick={() => onAdd(skill.id, unlocked ? 'ready' : 'stretch')} aria-label={`${inSession(skill.id) ? 'In session' : unlocked ? 'Add' : 'Add as stretch'} ${skill.name}`}>{inSession(skill.id) ? 'Added' : unlocked ? '+ Add' : '+ Stretch'}</button></li>; })}</ul></section> : null;
 
 const MovementContext = ({ skill }: { skill: Skill }) => {
   const facets = Object.entries(skill.facets).flatMap(([dimension, values]) => values.map(value => `${title(dimension)} · ${title(value)}`));

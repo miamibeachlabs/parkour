@@ -51,14 +51,14 @@ skills:
     category: ground
     practice-role: parkour
     importance: useful
-    description: Low four-point locomotion for weight transfer and joint comfort.
+    description: Travel sideways from a low squat, placing the hands on the ground to support and shift weight as the feet move.
     tutorial: https://www.youtube.com/watch?v=1jS4AbKr30w
   - id: quadrupedal-movement
-    name: Quadrupedal movement
+    name: Beast walk
     category: ground
     practice-role: parkour
     importance: useful
-    description: Move forward, backward, and sideways on hands and feet with a stable trunk.
+    description: Travel on hands and feet with bent knees hovering above the ground, moving forward, backward, or sideways with a stable trunk.
     tutorial: https://www.youtube.com/watch?v=ApYvgfOlkxI
   - id: ground-kong
     name: Ground kong
@@ -67,6 +67,30 @@ skills:
     importance: useful
     description: A floor-level kong pattern for hand placement and hip drive.
     tutorial: https://www.youtube.com/watch?v=IG1yR4k0ypI
+  - id: underswitch
+    name: Underswitch
+    category: ground
+    origin: animal-flow
+    practice-role: parkour
+    importance: useful
+    description: From low quadrupedal support, lift one hand and the opposite foot, rotate the hips, and pass the leg underneath into crab; reverse the movement to return.
+    tutorial: https://www.youtube.com/watch?v=sLzNZMbw9Kg&t=172s
+  - id: side-kick-through
+    name: Side kick-through
+    category: ground
+    origin: animal-flow
+    practice-role: parkour
+    importance: useful
+    description: From low quadrupedal support, lift one hand and the opposite foot, rotate through the support, and extend the free leg underneath and out to the side; return with control.
+    tutorial: https://www.youtube.com/watch?v=kPHVAKZ0x90
+  - id: ground-step-vault
+    name: Ground step vault
+    category: ground
+    origin: parkour
+    practice-role: parkour
+    importance: useful
+    description: Practice the safety vault's hand-and-opposite-foot support and free-leg step-through at ground level, moving slowly through the pattern on both sides.
+    tutorial: https://www.youtube.com/watch?v=eRxbB5mrH6U
   - id: safety-vault
     name: Safety vault
     category: vaults
@@ -149,7 +173,7 @@ skills:
     name: Negativa
     category: ground
     origin: capoeira
-    practice-role: supporting
+    practice-role: parkour
     importance: useful
     description: A low, supported position for moving safely between standing and the ground.
     tutorial: https://www.youtube.com/watch?v=iRb8inBYpf0
@@ -157,7 +181,7 @@ skills:
     name: Rolê
     category: ground
     origin: capoeira
-    practice-role: supporting
+    practice-role: parkour
     importance: useful
     description: A circular ground transition that links supported positions with a return to movement.
     tutorial: https://www.youtube.com/watch?v=YkjKw8FPA6Y
@@ -205,7 +229,7 @@ skills:
     name: Bear walk
     category: ground
     origin: animal-flow
-    practice-role: supporting
+    practice-role: parkour
     importance: useful
     description: Travel from bear position with coordinated hands and feet beneath a stable trunk.
     tutorial: https://gmb.io/bear/
@@ -213,7 +237,7 @@ skills:
     name: Bear position
     category: ground
     origin: animal-flow
-    practice-role: supporting
+    practice-role: parkour
     importance: useful
     description: A straight- or near-straight-legged four-point support position that prepares bear walking and ground transitions.
     tutorial: https://gmb.io/bear/
@@ -221,7 +245,7 @@ skills:
     name: Crab walk
     category: ground
     origin: animal-flow
-    practice-role: supporting
+    practice-role: parkour
     importance: useful
     description: Travel from reverse tabletop with coordinated hands and feet behind the body.
     tutorial: https://help.gmb.io/article/553-additional-exercise-tutorials-help
@@ -229,7 +253,7 @@ skills:
     name: Reverse tabletop
     category: ground
     origin: mobility
-    practice-role: supporting
+    practice-role: parkour
     importance: useful
     description: A face-up hands-and-feet support position with an open chest, used as the base for crab walking and ground transitions.
     tutorial: https://help.gmb.io/article/553-additional-exercise-tutorials-help
@@ -237,7 +261,7 @@ skills:
     name: Lizard walk
     category: ground
     origin: animal-flow
-    practice-role: supporting
+    practice-role: parkour
     importance: optional
     description: Low crawling locomotion that asks for coordinated shoulder support and hip movement.
     tutorial: https://www.youtube.com/watch?v=NX6JvqPqWio
