@@ -66,6 +66,45 @@ quadrupedal-movement:
     develops: [strength, endurance, coordination, mobility]
   uses: [open-ground]
 
+underswitch:
+  facets:
+    pattern: [support, transition, rotation]
+    direction: [rotational]
+    body-orientation: [horizontal]
+    support: [ground]
+    contact: [hands, feet]
+    symmetry: [asymmetric]
+    dynamics: [transition]
+  capabilities:
+    develops: [coordination, mobility, balance]
+  uses: [open-ground]
+
+side-kick-through:
+  facets:
+    pattern: [support, transition, rotation]
+    direction: [rotational, horizontal]
+    body-orientation: [horizontal]
+    support: [ground]
+    contact: [hands, feet]
+    symmetry: [asymmetric]
+    dynamics: [transition]
+  capabilities:
+    develops: [coordination, mobility, balance]
+  uses: [open-ground]
+
+ground-step-vault:
+  facets:
+    pattern: [support, transition]
+    direction: [horizontal]
+    body-orientation: [horizontal]
+    support: [ground]
+    contact: [hands, feet]
+    symmetry: [asymmetric]
+    dynamics: [transition]
+  capabilities:
+    develops: [coordination, balance, mobility]
+  uses: [open-ground]
+
 ground-kong:
   facets:
     pattern: [support, transition]

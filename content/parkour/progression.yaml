@@ -2,6 +2,25 @@ ground-kong:
   requires:
     - quadrupedal-movement
 
+underswitch:
+  transfers-to:
+    - quadrupedal-movement
+    - reverse-tabletop
+
+side-kick-through:
+  transfers-to:
+    - quadrupedal-movement
+    - underswitch
+
+safety-vault:
+  progresses-to:
+    - ground-step-vault
+
+sit-spin-vault:
+  transfers-to:
+    - reverse-tabletop
+    - role
+
 kong-vault:
   requires:
     - ground-kong
